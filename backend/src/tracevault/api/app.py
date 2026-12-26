@@ -12,6 +12,8 @@ from tracevault import __version__
 from tracevault.api.routes import router as v1_router
 from tracevault.config.settings import TraceVaultSettings, get_settings
 from tracevault.db.session import DatabaseManager
+from tracevault.gateway.cassette import CassetteStore
+from tracevault.gateway.postgres_store import PostgresCassetteStore
 from tracevault.runner.store import PostgresTraceStore, TraceStore
 
 
@@ -19,6 +21,7 @@ def create_app(
     *,
     settings: TraceVaultSettings | None = None,
     store: TraceStore | None = None,
+    cassette_store: CassetteStore | None = None,
 ) -> FastAPI:
     """Create a configured TraceVault FastAPI application instance."""
     resolved_settings = settings or get_settings()
@@ -28,12 +31,15 @@ def create_app(
         db_manager: DatabaseManager | None = None
         if store is not None:
             app.state.trace_store = store
+            app.state.cassette_store = cassette_store
         elif resolved_settings.database_url is not None:
             db_manager = DatabaseManager(resolved_settings.database_url.get_secret_value())
             app.state.db_manager = db_manager
             app.state.trace_store = PostgresTraceStore(db_manager)
+            app.state.cassette_store = cassette_store or PostgresCassetteStore(db_manager)
         else:
             app.state.trace_store = None
+            app.state.cassette_store = cassette_store
 
         try:
             yield
@@ -48,6 +54,7 @@ def create_app(
     )
     app.state.settings = resolved_settings
     app.state.trace_store = store
+    app.state.cassette_store = cassette_store
 
     app.add_middleware(
         CORSMiddleware,

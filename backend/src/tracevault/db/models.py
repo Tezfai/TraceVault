@@ -143,3 +143,73 @@ class RunCheckpointModel(Base):
     run: Mapped[RunModel] = relationship(back_populates="checkpoints")
 
     __table_args__ = (UniqueConstraint("run_id", "step_index", name="uq_run_checkpoints_run_step"),)
+
+
+class CassetteModel(Base):
+    """Immutable, content-addressed, optionally HMAC-signed cassette manifest."""
+
+    __tablename__ = "cassettes"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    source_run_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("runs.id", ondelete="RESTRICT"), nullable=True
+    )
+    content_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    signature_hmac: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    redaction_version: Mapped[str] = mapped_column(String(32), nullable=False, default="v1")
+    entry_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    entries: Mapped[list[CassetteEntryModel]] = relationship(
+        back_populates="cassette",
+        order_by=(
+            "(CassetteEntryModel.entry_type, "
+            "CassetteEntryModel.canonical_request_hash, "
+            "CassetteEntryModel.sequence_num)"
+        ),
+    )
+
+    __table_args__ = (Index("ix_cassettes_name_created", "name", "created_at"),)
+
+
+class CassetteEntryModel(Base):
+    """Append-only canonical request/response entry within a cassette."""
+
+    __tablename__ = "cassette_entries"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    cassette_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("cassettes.id", ondelete="RESTRICT"), nullable=False
+    )
+    entry_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    canonical_request_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    sequence_num: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    matcher_metadata_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    response_payload_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    recorded_latency_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    entry_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    cassette: Mapped[CassetteModel] = relationship(back_populates="entries")
+
+    __table_args__ = (
+        UniqueConstraint(
+            "cassette_id",
+            "entry_type",
+            "canonical_request_hash",
+            "sequence_num",
+            name="uq_cassette_entries_key_seq",
+        ),
+        Index(
+            "ix_cassette_entries_lookup",
+            "cassette_id",
+            "entry_type",
+            "canonical_request_hash",
+            "sequence_num",
+        ),
+    )

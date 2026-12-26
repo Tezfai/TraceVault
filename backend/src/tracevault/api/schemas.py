@@ -1,4 +1,4 @@
-"""Strict Pydantic v2 request/response contracts for TraceVault Phase 1 API."""
+"""Strict Pydantic v2 request/response contracts for TraceVault API."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class StrictModel(BaseModel):
@@ -78,4 +78,52 @@ class ChainVerifyResponse(StrictModel):
     step_count: int
     head_hash: str
     first_invalid_step_index: int | None = None
+    reason: str | None = None
+
+
+class CassetteEntryCreateRequest(StrictModel):
+    entry_type: str = Field(min_length=1, max_length=32)
+    canonical_request_hash: str = Field(min_length=64, max_length=64)
+    sequence_num: int = Field(default=0, ge=0)
+    matcher_metadata_json: dict[str, Any]
+    response_payload_json: dict[str, Any]
+    recorded_latency_ms: int = Field(default=0, ge=0)
+
+
+class CassetteCreateRequest(StrictModel):
+    name: str = Field(min_length=1, max_length=200)
+    source_run_id: UUID | None = None
+    entries: list[CassetteEntryCreateRequest] = Field(default_factory=list)
+
+
+class CassetteManifestResponse(StrictModel):
+    id: UUID
+    name: str
+    source_run_id: UUID | None
+    content_sha256: str
+    signature_hmac: str | None
+    redaction_version: str
+    entry_count: int
+    created_at: datetime
+
+
+class CassetteEntryResponse(StrictModel):
+    id: UUID
+    cassette_id: UUID
+    entry_type: str
+    canonical_request_hash: str
+    sequence_num: int
+    matcher_metadata_json: dict[str, Any]
+    response_payload_json: dict[str, Any]
+    recorded_latency_ms: int
+    entry_sha256: str
+    created_at: datetime
+
+
+class CassetteVerifyResponse(StrictModel):
+    cassette_id: UUID
+    valid: bool
+    entry_count: int
+    content_sha256_valid: bool
+    signature_valid: bool | None
     reason: str | None = None

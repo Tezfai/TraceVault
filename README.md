@@ -9,15 +9,16 @@
 
 ## Project Status
 
-**Current Milestone:** **Phase 1 Complete — Core Control Plane, Durable Step Ledger, Runtime Virtualizer, Redaction & Hermetic CI Verified.**
+**Current Milestone:** **Phase 2 Complete — Hermetic Mock Gateway, RFC 8785 Request Fingerprinting, SSRF Guards & Signed Append-Only Cassette Store Verified.**
 
-- **Completed (Phases 0–1):**
+- **Completed (Phases 0–2):**
   - Public architecture ([`ARCHITECTURE.md`](ARCHITECTURE.md)), evaluation methodology ([`BENCHMARK.md`](BENCHMARK.md)), zero-secret config template ([`.env.example`](.env.example)), and verified repository exclusions ([`.gitignore`](.gitignore) + `test_gitignore.py`).
   - Python 3.12+ backend (`backend/` managed with `uv`), strict Pydantic v2 fail-closed settings (`LLM_PROVIDER=mock`, `LLM_ALLOW_BILLABLE_RUNS=false`, `LLM_STREAM=false`), RFC 8785 deterministic JSON canonicalizer, and mandatory pre-persistence `RedactionPipeline`.
-  - Disposable digest-pinned PostgreSQL 17 setup (`infra/docker-compose.yml`, `infra/postgres/init/01_roles.sql`, `scripts/with_postgres.py`) with separated `tracevault_migrator`, `tracevault_app`, and `tracevault_readonly` roles plus Alembic migration `0001` enforcing append-only `trace_steps` immutability via both `REVOKE UPDATE, DELETE` and `BEFORE UPDATE OR DELETE` trigger.
-  - `DeterministicRuntime` (`VirtualClock`, `SeededRandom`, `DeterministicUUIDFactory` with checkpoint snapshot/restore), `DurableRunner` (`@workflow`, step checkpoints, SHA-256 hash chain, crash-resume recovery), FastAPI health/runs/steps/verify endpoints, and GitHub Actions CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
-- **Next (Phase 2):** Hermetic Mock Gateway (HTTP/Search/Wikipedia/Tool stubs), canonical request matching with FIFO sequence queues, fail-closed replay misses, and signed content-addressed JSONL cassettes.
-- **Upcoming:** Deterministic LLM Gateway & 4-mode replay/fork engine (Phase 3), structural trace diff engine, `tracevault` CLI & `pytest` plugin (Phase 4), Next.js Web Console (Phase 5), browser HAR replay & opt-in OTel (Phase 6), and reproducible benchmarks (Phase 7).
+  - Disposable digest-pinned PostgreSQL 17 setup (`infra/docker-compose.yml`, `infra/postgres/init/01_roles.sql`, `scripts/with_postgres.py`) with separated `tracevault_migrator`, `tracevault_app`, and `tracevault_readonly` roles plus Alembic migrations `0001`–`0002` enforcing append-only immutability on `trace_steps`, `cassettes`, and `cassette_entries` via both `REVOKE UPDATE, DELETE` and `BEFORE UPDATE OR DELETE` triggers.
+  - `DeterministicRuntime` (`VirtualClock`, `SeededRandom`, `DeterministicUUIDFactory` with checkpoint snapshot/restore), `DurableRunner` (`@workflow`, step checkpoints, SHA-256 hash chain, crash-resume recovery), FastAPI health/runs/steps/verify and `/api/v1/cassettes` endpoints, and GitHub Actions CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+  - **Hermetic Mock Gateway & Signed Cassettes:** RFC 8785 HTTP/tool request fingerprinting (stripping volatile/auth headers and query params), post-DNS + redirect-hop SSRF guards with default-deny record allowlists, FIFO stateful replay queues, fail-closed `MockGatewayMissError` with nearest-candidate diff diagnostics, `TraceVaultHttpTransport` (`httpx`), standalone local mock proxy ASGI app, `WebSearchAdapter`/`WikipediaAdapter`/`CodeToolStubAdapter`, content-addressed `HMAC-SHA256` signed JSONL cassettes, and `PostgresCassetteStore`.
+- **Next (Phase 3):** Deterministic LLM Gateway (`mock`, `cassette`, seeded `openai`/`ollama`), 4-mode replay/fork engine (`record`/`cassette`/`hybrid`/`fork`), and LangChain / OpenAI Agents SDK adapters.
+- **Upcoming:** Structural trace diff engine, `tracevault` CLI & `pytest` plugin (Phase 4), Next.js Web Console (Phase 5), browser HAR replay & opt-in OTel (Phase 6), and reproducible benchmarks (Phase 7).
 
 ---
 

@@ -1,7 +1,7 @@
 # TraceVault Architecture
 
-> **Current Implementation Status:** **Phase 1 Completed & Verified** (FastAPI Control Plane, PostgreSQL 17 + Alembic `0001`, append-only `trace_steps` roles/triggers, RFC 8785 canonicalizer, pre-persistence `RedactionPipeline`, `DeterministicRuntime`, `DurableRunner` crash-resume, and hermetic CI).
-> Mock Gateway, LLM Gateway, Replay/Fork, Trace Diff, Web Console, and Benchmarks remain **Planned** (Phases 2–7). See [Section 8](#8-implementation-status-matrix) for exact per-component status.
+> **Current Implementation Status:** **Phase 2 Completed & Verified** (FastAPI Control Plane, PostgreSQL 17 + Alembic `0001`–`0002`, append-only `trace_steps`/`cassettes`/`cassette_entries` roles & triggers, RFC 8785 canonicalizer & request fingerprinting, SSRF-hardened Hermetic Mock Gateway, signed JSONL & PostgreSQL cassette store, `DeterministicRuntime`, `DurableRunner` crash-resume, and hermetic CI).
+> LLM Gateway, Replay/Fork, Trace Diff, Web Console, Browser HAR replay, and Benchmarks remain **Planned** (Phases 3–7). See [Section 8](#8-implementation-status-matrix) for exact per-component status.
 
 ---
 
@@ -197,7 +197,7 @@ PostgreSQL 16/17 stores authoritative run manifests, append-only step ledgers, c
 | FastAPI control plane, PostgreSQL 17 schema, Alembic `0001` & CI foundation | **Implemented & Verified** | Phase 1 |
 | Durable step runner, checkpoint/resume & clock/PRNG/UUID virtualizer | **Implemented & Verified** | Phase 1 |
 | Pre-persistence redaction, RFC 8785 canonicalizer & hash-chained trace ledger | **Implemented & Verified** | Phase 1 |
-| Hermetic Mock Gateway (HTTP, Search, Wikipedia, Tool stubs) & cassette store | Planned | Phase 2 |
+| Hermetic Mock Gateway (HTTP, Search, Wikipedia, Code stubs) & signed cassette store | **Implemented & Verified** | Phase 2 |
 | Deterministic LLM Gateway (`mock`, `cassette`, seeded `openai`/`ollama`) & adapters | Planned | Phase 3 |
 | Multi-mode Replay Engine (`cassette`, `hybrid`, `fork`) | Planned | Phase 3 |
 | Structural & Semantic Trace Diff Engine + Assertion Matchers | Planned | Phase 4 |
