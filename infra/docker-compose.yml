@@ -1,0 +1,38 @@
+# ==============================================================================
+# TraceVault Disposable / Local PostgreSQL Compose Manifest
+# ==============================================================================
+# Used by scripts/with_postgres.py for isolated integration tests and local dev.
+# Passwords are injected exclusively via Compose secrets (never hardcoded here).
+
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment:
+      POSTGRES_DB: tracevault
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin_password
+    secrets:
+      - admin_password
+      - migrator_password
+      - app_password
+      - readonly_password
+    ports:
+      - "127.0.0.1:${TRACEVAULT_PG_PORT:-}:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - ./postgres/init/01_roles.sql:/docker-entrypoint-initdb.d/01_roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d tracevault"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+secrets:
+  admin_password:
+    environment: TRACEVAULT_PG_ADMIN_PASSWORD
+  migrator_password:
+    environment: TRACEVAULT_PG_MIGRATOR_PASSWORD
+  app_password:
+    environment: TRACEVAULT_PG_APP_PASSWORD
+  readonly_password:
+    environment: TRACEVAULT_PG_READONLY_PASSWORD
